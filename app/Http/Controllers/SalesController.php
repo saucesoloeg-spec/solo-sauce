@@ -72,6 +72,21 @@ class SalesController extends Controller
      */
     public function show($id)
     {
+        request()->validate([
+            'new_deals_period' => ['nullable', 'in:today,last_week,this_month,custom'],
+            'sold_products_period' => ['nullable', 'in:today,last_week,this_month,custom'],
+            'new_deals_status' => ['nullable', 'in:all,pending,confirmed,shipped,delivered,canceled,suspended'],
+            'new_deals_from' => ['nullable', 'required_if:new_deals_period,custom', 'date'],
+            'new_deals_to' => ['nullable', 'required_if:new_deals_period,custom', 'date', 'after_or_equal:new_deals_from'],
+            'sold_products_from' => ['nullable', 'required_if:sold_products_period,custom', 'date'],
+            'sold_products_to' => ['nullable', 'required_if:sold_products_period,custom', 'date', 'after_or_equal:sold_products_from'],
+            'reorders_period' => ['nullable', 'in:today,last_week,this_month,custom'],
+            'reorders_status' => ['nullable', 'in:all,pending,confirmed,shipped,delivered,canceled,suspended'],
+            'reorders_from' => ['nullable', 'required_if:reorders_period,custom', 'date'],
+            'reorders_to' => ['nullable', 'required_if:reorders_period,custom', 'date', 'after_or_equal:reorders_from'],
+            'reorders_page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
         $response = $this->sales_service->getById($id);
 
         if($response['response_code'] != 200) {
@@ -79,6 +94,28 @@ class SalesController extends Controller
         }
 
         $sales = $response['response_data'];
+        $newDealsPeriod = request()->input('new_deals_period') ?: 'this_month';
+        $soldProductsPeriod = request()->input('sold_products_period') ?: 'this_month';
+        $newDealsStatus = request()->input('new_deals_status') ?: 'all';
+        $reordersPeriod = request()->input('reorders_period') ?: 'this_month';
+        $reordersStatus = request()->input('reorders_status') ?: 'all';
+        $newDealsFrom = request()->input('new_deals_from');
+        $newDealsTo = request()->input('new_deals_to');
+        $reordersFrom = request()->input('reorders_from');
+        $reordersTo = request()->input('reorders_to');
+        $soldProductsFrom = request()->input('sold_products_from');
+        $soldProductsTo = request()->input('sold_products_to');
+        $newDealsRange = $this->salesActivityDateRange($newDealsPeriod, $newDealsFrom, $newDealsTo);
+        $newDealsRange['status'] = $newDealsStatus;
+        $reordersRange = $this->salesActivityDateRange($reordersPeriod, $reordersFrom, $reordersTo);
+        $reordersRange['status'] = $reordersStatus;
+        $activity = $this->sales_service->getSalesmanActivity(
+            $sales->id,
+            $newDealsRange,
+            $reordersRange,
+            $this->salesActivityDateRange($soldProductsPeriod, $soldProductsFrom, $soldProductsTo)
+        );
+
         $countries = $this->odoo_service->getCountries();
         $countriesData = $countries['data']['countries'] ?? [];
 
@@ -108,7 +145,54 @@ class SalesController extends Controller
             'selectedCountryId' => $selectedCountryId,
             'selectedStateId' => $selectedStateId,
             'selectedCityIds' => $selectedCityIds,
+            'newDeals' => $activity['new_deals'],
+            'reorders' => $activity['reorders'],
+            'soldProducts' => $activity['sold_products'],
+            'totalSoldQuantity' => $activity['total_quantity'],
+            'totalSoldPrice' => $activity['total_price'],
+            'newDealsPeriod' => $newDealsPeriod,
+            'soldProductsPeriod' => $soldProductsPeriod,
+            'newDealsStatus' => $newDealsStatus,
+            'reordersPeriod' => $reordersPeriod,
+            'reordersStatus' => $reordersStatus,
+            'newDealsFrom' => $newDealsFrom,
+            'newDealsTo' => $newDealsTo,
+            'reordersFrom' => $reordersFrom,
+            'reordersTo' => $reordersTo,
+            'soldProductsFrom' => $soldProductsFrom,
+            'soldProductsTo' => $soldProductsTo,
         ]);
+    }
+
+    private function salesActivityDateRange(string $period, ?string $from = null, ?string $to = null): array
+    {
+        $today = now()->toDateString();
+
+        if ($period === 'custom') {
+            return [
+                'from' => $from,
+                'to' => $to,
+            ];
+        }
+
+        if ($period === 'last_week') {
+            return [
+                'from' => now()->subDays(6)->toDateString(),
+                'to' => $today,
+            ];
+        }
+
+        if ($period === 'this_month') {
+            return [
+                'from' => now()->startOfMonth()->toDateString(),
+                'to' => $today,
+            ];
+        }
+
+        return [
+            'from' => $today,
+            'to' => $today,
+        ];
     }
 
     /**
