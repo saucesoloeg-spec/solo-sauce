@@ -7,6 +7,24 @@
         $currentMonthKpis = $monthly_kpis['current'];
         $previousMonthKpis = $monthly_kpis['previous'];
         $rollingYearKpis = $monthly_kpis['rolling'];
+        $monthlyChangePercent = function ($current, $previous) {
+            $current = (float) $current;
+            $previous = (float) $previous;
+
+            if ($previous == 0) {
+                return $current == 0 ? 0 : null;
+            }
+
+            return round(abs(($current - $previous) / $previous) * 100, 2);
+        };
+        $monthlyChanges = [
+            'total_visits' => $monthlyChangePercent($monthly_income->total_visits ?? 0, $past_monthly_income->total_visits ?? 0),
+            'completed_visits' => $monthlyChangePercent($monthly_income->completed_visits ?? 0, $past_monthly_income->completed_visits ?? 0),
+            'open_visits' => $monthlyChangePercent($monthly_income->open_visits ?? 0, $past_monthly_income->open_visits ?? 0),
+            'delayed' => $monthlyChangePercent($monthly_income->delayed ?? 0, $past_monthly_income->delayed ?? 0),
+            'cancelled' => $monthlyChangePercent($monthly_income->cancelled ?? 0, $past_monthly_income->cancelled ?? 0),
+            'income' => $monthlyChangePercent($monthly_income->income ?? 0, $past_monthly_income->income ?? 0),
+        ];
         $surveyChange = $previousMonthKpis['surveys'] > 0
             ? round(abs(($currentMonthKpis['surveys'] - $previousMonthKpis['surveys']) / $previousMonthKpis['surveys']) * 100, 2)
             : ($currentMonthKpis['surveys'] === 0 ? 0 : null);
@@ -65,11 +83,11 @@
                                 <div class="d-flex align-items-center">
                                     @if(($monthly_income->total_visits ?? 0) >= ($past_monthly_income->total_visits ?? 0))
                                     <span class="text-sm text-success font-weight-bolder">
-                                        <i class="fa fa-chevron-up text-xs me-1"></i> +{{ $monthly_income->total_visits ? round((($monthly_income->total_visits - $past_monthly_income->total_visits) / $past_monthly_income->total_visits) * 100, 2) : 0 }}%
+                                        <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['total_visits'] === null ? 'N/A' : '+' . $monthlyChanges['total_visits'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                        <i class="fa fa-chevron-down text-xs me-1"></i> -{{ $monthly_income->total_visits ? round((($past_monthly_income->total_visits - $monthly_income->total_visits) / $past_monthly_income->total_visits) * 100, 2) : 0 }}%
+                                        <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['total_visits'] === null ? 'N/A' : '-' . $monthlyChanges['total_visits'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
@@ -104,11 +122,11 @@
                                 <div class="d-flex align-items-center">
                                     @if($monthly_income->completed_visits >= $past_monthly_income->completed_visits)
                                     <span class="text-sm text-success font-weight-bolder">
-                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthly_income->completed_visits ? round((($monthly_income->completed_visits - $past_monthly_income->completed_visits) / $past_monthly_income->completed_visits) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['completed_visits'] === null ? 'N/A' : '+' . $monthlyChanges['completed_visits'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthly_income->completed_visits ? round((($past_monthly_income->completed_visits - $monthly_income->completed_visits) / $past_monthly_income->completed_visits) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['completed_visits'] === null ? 'N/A' : '-' . $monthlyChanges['completed_visits'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
@@ -143,11 +161,11 @@
                                 <div class="d-flex align-items-center">
                                     @if($monthly_income->open_visits >= $past_monthly_income->open_visits)
                                     <span class="text-sm text-success font-weight-bolder">
-                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthly_income->open_visits ? round((($monthly_income->open_visits - $past_monthly_income->open_visits) / $past_monthly_income->open_visits) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['open_visits'] === null ? 'N/A' : '+' . $monthlyChanges['open_visits'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthly_income->open_visits ? round((($past_monthly_income->open_visits - $monthly_income->open_visits) / $past_monthly_income->open_visits) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['open_visits'] === null ? 'N/A' : '-' . $monthlyChanges['open_visits'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
@@ -183,11 +201,11 @@
                                 <div class="d-flex align-items-center">
                                     @if($monthly_income->delayed >= $past_monthly_income->delayed)
                                     <span class="text-sm text-success font-weight-bolder">
-                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthly_income->delayed ? round((($monthly_income->delayed - $past_monthly_income->delayed) / $past_monthly_income->delayed) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['delayed'] === null ? 'N/A' : '+' . $monthlyChanges['delayed'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthly_income->delayed ? round((($past_monthly_income->delayed - $monthly_income->delayed) / $past_monthly_income->delayed) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['delayed'] === null ? 'N/A' : '-' . $monthlyChanges['delayed'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
@@ -222,11 +240,11 @@
                                 <div class="d-flex align-items-center">
                                     @if($monthly_income->cancelled >= $past_monthly_income->cancelled)
                                     <span class="text-sm text-success font-weight-bolder">
-                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthly_income->cancelled ? round((($monthly_income->cancelled - $past_monthly_income->cancelled) / ($past_monthly_income->cancelled ?: 1)) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['cancelled'] === null ? 'N/A' : '+' . $monthlyChanges['cancelled'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthly_income->cancelled ? round((($past_monthly_income->cancelled - $monthly_income->cancelled) / ($past_monthly_income->cancelled ?: 1)) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['cancelled'] === null ? 'N/A' : '-' . $monthlyChanges['cancelled'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
@@ -265,11 +283,11 @@
                                 <div class="d-flex align-items-center">
                                     @if($monthly_income->income >= $past_monthly_income->income)
                                     <span class="text-sm text-success font-weight-bolder">
-                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthly_income->income ? round((($monthly_income->income - $past_monthly_income->income) / ($past_monthly_income->income ?: 1)) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-up text-xs me-1"></i> {{ $monthlyChanges['income'] === null ? 'N/A' : '+' . $monthlyChanges['income'] . '%' }}
                                     </span>
                                     @else
                                     <span class="text-sm text-danger font-weight-bolder">
-                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthly_income->income ? round((($past_monthly_income->income - $monthly_income->income) / ($past_monthly_income->income ?: 1)) * 100, 2) : 0 }}%
+                                    <i class="fa fa-chevron-down text-xs me-1"></i> {{ $monthlyChanges['income'] === null ? 'N/A' : '-' . $monthlyChanges['income'] . '%' }}
                                     </span>
                                     @endif
                                 </div>
